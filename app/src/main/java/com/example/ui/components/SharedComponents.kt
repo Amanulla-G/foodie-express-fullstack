@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,13 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -36,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -76,10 +78,10 @@ fun FloatingBagBar(
 
     Surface(
         onClick = onOpenCart,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)),
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
@@ -88,51 +90,49 @@ fun FloatingBagBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
-                    modifier = Modifier.size(32.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = cartState.itemCount.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
+                    Text(
+                        text = "${cartState.itemCount} ITEM${if (cartState.itemCount > 1) "S" else ""}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = stringResource(id = R.string.view_bag),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Text(
                         text = restaurant.name,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = formatPrice(cartState.subtotalCents),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "BAG",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = Icons.Rounded.ShoppingBag,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = formatPrice(cartState.subtotalCents),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -147,67 +147,80 @@ fun ActiveOrderMiniBanner(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        tonalElevation = 2.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .testTag("active_order_banner")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeliveryDining,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Radar,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "LIVE DISPATCH • ${order.orderStatus.label.uppercase()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "${order.restaurantName} • ${order.courierName}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
                     Text(
-                        text = "${order.orderStatus.label} • ${order.etaMinutes} min",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = "${order.restaurantName} → ${order.deliveryAddress}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "${order.etaMinutes} MIN",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primary
-            ) {
-                Text(
-                    text = "Track",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                )
-            }
+            LinearProgressIndicator(
+                progress = { (order.progressPercent / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
         }
     }
 }
@@ -244,22 +257,22 @@ fun CartCheckoutSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Your Bag",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                text = "DISPATCH ORDER SUMMARY",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
             )
             if (restaurant != null) {
                 Text(
-                    text = "From ${restaurant.name} • ${restaurant.neighborhood}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "${restaurant.name} • ${restaurant.neighborhood}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
-            // Address Card
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,7 +281,10 @@ fun CartCheckoutSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.LocationOn,
                                 contentDescription = null,
@@ -285,7 +301,7 @@ fun CartCheckoutSheet(
                             )
                         }
                         TextButton(onClick = onOpenAddAddress) {
-                            Text("+ New")
+                            Text("+ NEW")
                         }
                     }
 
@@ -303,7 +319,6 @@ fun CartCheckoutSheet(
                 }
             }
 
-            // Bag line items
             cartState.items.forEach { cartItem ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -368,20 +383,19 @@ fun CartCheckoutSheet(
                 value = cartState.deliveryNote,
                 onValueChange = onNoteChange,
                 label = { Text("Courier drop-off instructions (optional)") },
-                placeholder = { Text(selectedAddress?.deliveryNote ?: "Leave at front door") },
+                placeholder = { Text(selectedAddress?.deliveryNote ?: "Leave with security guard at gate") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Tip Selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Courier Tip",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "COURIER TIP",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0L, 200L, 300L, 500L).forEach { tip ->
+                    listOf(0L, 1000L, 2000L, 5000L).forEach { tip ->
                         FilterChip(
                             selected = cartState.tipCents == tip,
                             onClick = { onTipSelect(tip) },
@@ -391,13 +405,12 @@ fun CartCheckoutSheet(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            // Totals breakdown
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PriceLine("Subtotal", formatPrice(cartState.subtotalCents))
                 PriceLine(
-                    "Delivery Fee",
+                    "Dispatch Fee",
                     if (cartState.deliveryFeeCents == 0L) "Free" else formatPrice(cartState.deliveryFeeCents)
                 )
                 PriceLine("Courier Tip", formatPrice(cartState.tipCents))
@@ -406,7 +419,7 @@ fun CartCheckoutSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Total",
+                        text = "TOTAL",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -422,7 +435,7 @@ fun CartCheckoutSheet(
             Button(
                 onClick = { onPlaceOrder(selectedAddress) },
                 enabled = !isPlacingOrder && cartState.items.isNotEmpty() && selectedAddress != null,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
@@ -436,10 +449,10 @@ fun CartCheckoutSheet(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Sending to Kitchen…")
+                    Text("DISPATCHING ORDER…")
                 } else {
                     Text(
-                        text = "${stringResource(id = R.string.place_order)} • ${formatPrice(cartState.totalCents)}",
+                        text = "${stringResource(id = R.string.place_order).uppercase()} • ${formatPrice(cartState.totalCents)}",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -495,13 +508,13 @@ fun AddressPickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Delivery Address",
-                    style = MaterialTheme.typography.headlineSmall
+                    text = "DROP-OFF POINT",
+                    style = MaterialTheme.typography.titleLarge
                 )
                 OutlinedButton(onClick = onOpenAddDialog) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add New")
+                    Text("ADD NEW")
                 }
             }
 
@@ -509,6 +522,10 @@ fun AddressPickerSheet(
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = if (addr.defaultAddress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(
+                        1.dp,
+                        if (addr.defaultAddress) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -535,8 +552,8 @@ fun AddressPickerSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = addr.label,
-                                    style = MaterialTheme.typography.titleSmall
+                                    text = addr.label.uppercase(),
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                                 Text(
                                     text = addr.streetAddress,
@@ -591,7 +608,7 @@ fun AddAddressDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Quick neighborhood presets:",
+                    text = "Quick Bengaluru presets:",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -613,7 +630,7 @@ fun AddAddressDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it.take(30) },
-                    label = { Text("Label (e.g. Home, Work)") },
+                    label = { Text("Label (e.g. Home, Office)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

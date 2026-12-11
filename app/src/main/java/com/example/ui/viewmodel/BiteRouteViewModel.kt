@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 data class CartUiState(
     val restaurant: Restaurant? = null,
     val items: List<CartItem> = emptyList(),
-    val tipCents: Long = 300L,
+    val tipCents: Long = 2000L,
     val deliveryNote: String = ""
 ) {
     val itemCount: Int get() = items.sumOf { it.quantity }

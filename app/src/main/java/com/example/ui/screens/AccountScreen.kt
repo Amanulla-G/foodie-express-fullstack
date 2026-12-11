@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -71,23 +72,29 @@ fun AccountScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 148.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text(
-                text = "Account",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Column {
+                Text(
+                    text = "MEMBER VAULT",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Profile & Drop Points",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
 
-        // Profile Card
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -98,16 +105,17 @@ fun AccountScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Person,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
@@ -121,7 +129,7 @@ fun AccountScreen(
                         if (!email.isNullOrBlank()) {
                             Text(
                                 text = email,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -132,7 +140,6 @@ fun AccountScreen(
             }
         }
 
-        // Saved Delivery Addresses
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,8 +147,9 @@ fun AccountScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Saved Addresses",
-                    style = MaterialTheme.typography.titleLarge
+                    text = "SAVED ADDRESSES",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 TextButton(
                     onClick = onAddAddressClick,
@@ -149,7 +157,7 @@ fun AccountScreen(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add Address")
+                    Text("ADD NEW")
                 }
             }
         }
@@ -158,11 +166,12 @@ fun AccountScreen(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "No saved addresses yet. Add one for faster checkout.",
+                        text = "No saved drop-off points yet.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -172,9 +181,12 @@ fun AccountScreen(
         } else {
             items(addresses, key = { it.id }) { addr ->
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = if (addr.defaultAddress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
+                    border = BorderStroke(
+                        1.dp,
+                        if (addr.defaultAddress) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSetDefaultAddress(addr.id) }
@@ -198,8 +210,8 @@ fun AccountScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = if (addr.defaultAddress) "${addr.label} (Default)" else addr.label,
-                                    style = MaterialTheme.typography.titleSmall
+                                    text = if (addr.defaultAddress) "${addr.label.uppercase()} • ACTIVE" else addr.label.uppercase(),
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                                 Text(
                                     text = addr.streetAddress,
@@ -230,11 +242,11 @@ fun AccountScreen(
             }
         }
 
-        // Favorite Restaurants
         item {
             Text(
-                text = "Saved Kitchens",
-                style = MaterialTheme.typography.titleLarge,
+                text = "BOOKMARKED KITCHENS",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -243,7 +255,8 @@ fun AccountScreen(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -254,11 +267,11 @@ fun AccountScreen(
                             imageVector = Icons.Rounded.Favorite,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Tap the heart on any restaurant to keep it handy here.",
+                            text = "Bookmark any kitchen to pin it here.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -268,9 +281,9 @@ fun AccountScreen(
         } else {
             items(favoriteRestaurants, key = { it.id }) { restaurant ->
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOpenRestaurant(restaurant.id) }
@@ -286,8 +299,8 @@ fun AccountScreen(
                             contentDescription = restaurant.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(12.dp))
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -296,8 +309,8 @@ fun AccountScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "${restaurant.cuisine} • ${restaurant.etaMinMinutes}-${restaurant.etaMaxMinutes} min",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "${restaurant.cuisine.uppercase()} • ${restaurant.etaMinMinutes}-${restaurant.etaMaxMinutes} MIN",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -306,12 +319,12 @@ fun AccountScreen(
             }
         }
 
-        // Sign Out
         item {
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedButton(
                 onClick = onSignOutClick,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
                 ),
@@ -328,8 +341,8 @@ fun AccountScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(id = R.string.sign_out),
-                    style = MaterialTheme.typography.titleSmall
+                    text = stringResource(id = R.string.sign_out).uppercase(),
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }

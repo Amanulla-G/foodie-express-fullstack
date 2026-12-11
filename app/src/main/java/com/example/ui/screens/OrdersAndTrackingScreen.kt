@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,22 +31,19 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeliveryDining
-import androidx.compose.material.icons.rounded.Fastfood
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Message
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -84,18 +83,18 @@ fun OrdersScreen(
             .fillMaxSize()
             .padding(horizontal = 20.dp)
     ) {
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Your Orders",
+            text = "DISPATCH LOG",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Live & Past Orders",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Text(
-            text = "Track live courier routes or reorder neighborhood favorites",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         when (ordersState) {
             is UiState.Loading -> {
@@ -107,6 +106,7 @@ fun OrdersScreen(
                 Surface(
                     shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -129,12 +129,13 @@ fun OrdersScreen(
                             Box(
                                 modifier = Modifier
                                     .size(72.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Fastfood,
+                                    imageVector = Icons.Rounded.Radar,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(34.dp)
@@ -151,10 +152,10 @@ fun OrdersScreen(
                             )
                             Button(
                                 onClick = onExploreClick,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Text("Browse Restaurants")
+                                Text("EXPLORE KITCHENS")
                             }
                         }
                     }
@@ -163,15 +164,15 @@ fun OrdersScreen(
                     val pastOrders = orders.filterNot { it.orderStatus.isActive }
 
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 104.dp),
+                        contentPadding = PaddingValues(bottom = 148.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         if (activeOrders.isNotEmpty()) {
                             item {
                                 Text(
-                                    text = "Live Deliveries",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "ACTIVE TELEMETRY (${activeOrders.size})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.tertiary
                                 )
                             }
                             items(activeOrders, key = { it.id }) { order ->
@@ -185,10 +186,10 @@ fun OrdersScreen(
                         if (pastOrders.isNotEmpty()) {
                             item {
                                 Text(
-                                    text = "Past Orders",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "ARCHIVE",
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 6.dp)
+                                    modifier = Modifier.padding(top = 8.dp)
                                 )
                             }
                             items(pastOrders, key = { it.id }) { order ->
@@ -211,10 +212,10 @@ private fun ActiveOrderCard(
     order: FoodOrder,
     onTrackClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onTrackClick)
@@ -231,37 +232,29 @@ private fun ActiveOrderCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
+                        text = order.orderStatus.label.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
                         text = order.restaurantName,
                         style = MaterialTheme.typography.titleLarge
                     )
-                    Text(
-                        text = order.orderStatus.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
-                        text = "${order.etaMinutes} min",
+                        text = "${order.etaMinutes} MIN",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { (order.progressPercent / 100f).coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
+            SegmentedSignalBar(progressPercent = order.progressPercent.toInt())
 
             Text(
                 text = order.itemsSummary,
@@ -273,15 +266,15 @@ private fun ActiveOrderCard(
 
             Button(
                 onClick = onTrackClick,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
                     .testTag("track_order_button")
             ) {
-                Icon(Icons.Rounded.DeliveryDining, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Radar, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Open Live Route Map")
+                Text("OPEN LIVE RADAR")
             }
         }
     }
@@ -294,9 +287,9 @@ private fun PastOrderCard(
     onReorder: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onViewReceipt)
@@ -317,27 +310,27 @@ private fun PastOrderCard(
                     )
                     Text(
                         text = "${order.itemCount} items • ${formatPrice(order.totalCents)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 val isCancelled = order.orderStatus == OrderStatus.CANCELLED
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(6.dp),
                     color = if (isCancelled) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
-                        text = order.orderStatus.label,
-                        style = MaterialTheme.typography.labelMedium,
+                        text = order.orderStatus.label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isCancelled) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
 
             Text(
                 text = order.itemsSummary,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -346,18 +339,18 @@ private fun PastOrderCard(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = onViewReceipt,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
                 ) {
                     Icon(Icons.Rounded.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Details")
+                    Text("RECEIPT")
                 }
                 Button(
                     onClick = onReorder,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
@@ -365,7 +358,7 @@ private fun PastOrderCard(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Reorder")
+                    Text("REORDER")
                 }
             }
         }
@@ -389,33 +382,38 @@ fun OrderTrackingScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top header bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("tracking_back_button")
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("tracking_back_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                }
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "TELEMETRY CONSOLE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 Text(
                     text = order?.restaurantName ?: "Live Order Tracking",
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = order?.orderStatus?.subtitle ?: "Loading real-time route…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -431,17 +429,16 @@ fun OrderTrackingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Live vector route map
             LiveRouteMapCard(order = order)
 
-            // ETA & Status Card
+            // Status + Architectural Dispatch Timeline
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -453,7 +450,7 @@ fun OrderTrackingScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = order.orderStatus.label,
                                 style = MaterialTheme.typography.headlineSmall,
@@ -461,38 +458,39 @@ fun OrderTrackingScreen(
                             )
                             Text(
                                 text = order.orderStatus.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (order.orderStatus.isActive) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "${order.etaMinutes} min",
+                                    text = "${order.etaMinutes} MIN",
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Estimated",
+                                    text = "${order.progressPercent}% ROUTE",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.tertiary
                                 )
                             }
                         }
                     }
 
                     if (order.orderStatus != OrderStatus.CANCELLED) {
-                        OrderTimelineStepper(currentStatus = order.orderStatus)
+                        SegmentedSignalBar(progressPercent = order.progressPercent.toInt())
+                        ArchitecturalTimelineLog(currentStatus = order.orderStatus)
                     }
                 }
             }
 
-            // Courier Card
+            // Crew Manifest Card
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -508,31 +506,32 @@ fun OrderTrackingScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeliveryDining,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = order.courierName,
-                                    style = MaterialTheme.typography.titleMedium
+                                    text = "COURIER // ${order.courierName.uppercase()}",
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
                                     imageVector = Icons.Rounded.Star,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(15.dp)
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = "${order.courierRating}",
@@ -548,21 +547,21 @@ fun OrderTrackingScreen(
                     }
                     OutlinedButton(
                         onClick = { showCourierMessageDialog = true },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(Icons.Rounded.Message, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Note")
+                        Text("NOTE")
                     }
                 }
             }
 
-            // Drop-off & Order Summary
+            // Drop-off & Receipt Ledger
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -574,7 +573,7 @@ fun OrderTrackingScreen(
                             imageVector = Icons.Rounded.LocationOn,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
@@ -592,7 +591,7 @@ fun OrderTrackingScreen(
                         }
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
                     order.items.forEach { item ->
                         Row(
@@ -611,15 +610,15 @@ fun OrderTrackingScreen(
                         }
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Total Paid",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "TOTAL PAID",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -632,12 +631,11 @@ fun OrderTrackingScreen(
                 }
             }
 
-            // Contextual actions
             when (order.orderStatus) {
                 OrderStatus.PLACED, OrderStatus.PREPARING -> {
                     OutlinedButton(
                         onClick = { onCancelOrder(order.id) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -646,33 +644,33 @@ fun OrderTrackingScreen(
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Cancel Order")
+                        Text("CANCEL DISPATCH")
                     }
                 }
                 OrderStatus.ARRIVING -> {
                     Button(
                         onClick = { onMarkReceived(order) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Confirm Hand-off Received")
+                        Text("CONFIRM HAND-OFF RECEIVED")
                     }
                 }
                 OrderStatus.DELIVERED, OrderStatus.CANCELLED -> {
                     Button(
                         onClick = { onReorder(order) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Order Again from ${order.restaurantName}")
+                        Text("REORDER FROM ${order.restaurantName.uppercase()}")
                     }
                 }
                 else -> {}
@@ -689,7 +687,7 @@ fun OrderTrackingScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${order.courierName} (${order.courierVehicle}) has your active drop-off instructions:",
+                        text = "${order.courierName} (${order.courierVehicle}) has your drop-off instructions:",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Surface(
@@ -698,13 +696,13 @@ fun OrderTrackingScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = order.deliveryNote.ifBlank { "Leave safely at front door" },
+                            text = order.deliveryNote.ifBlank { "Leave safely with gate security" },
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(12.dp)
                         )
                     }
                     Text(
-                        text = "Current stage: ${order.orderStatus.label} (${order.progressPercent}% complete)",
+                        text = "Stage: ${order.orderStatus.label} (${order.progressPercent}% complete)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -720,13 +718,36 @@ fun OrderTrackingScreen(
 }
 
 @Composable
-private fun OrderTimelineStepper(currentStatus: OrderStatus) {
+private fun SegmentedSignalBar(progressPercent: Int) {
+    val activeSegments = ((progressPercent / 20f)).toInt().coerceIn(1, 5)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (i in 1..5) {
+            val active = i <= activeSegments
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+            )
+        }
+    }
+}
+
+@Composable
+private fun ArchitecturalTimelineLog(currentStatus: OrderStatus) {
     val stages = listOf(
-        OrderStatus.PLACED to "Confirmed",
-        OrderStatus.PREPARING to "Preparing",
-        OrderStatus.PICKED_UP to "Picked Up",
-        OrderStatus.EN_ROUTE to "On Way",
-        OrderStatus.DELIVERED to "Delivered"
+        OrderStatus.PLACED to "01 // ORDER CONFIRMED",
+        OrderStatus.PREPARING to "02 // KITCHEN PREPARING",
+        OrderStatus.PICKED_UP to "03 // COURIER PICKED UP",
+        OrderStatus.EN_ROUTE to "04 // ON YOUR ROUTE",
+        OrderStatus.DELIVERED to "05 // HAND-OFF COMPLETE"
     )
 
     val currentOrdinal = when (currentStatus) {
@@ -738,44 +759,54 @@ private fun OrderTimelineStepper(currentStatus: OrderStatus) {
         OrderStatus.CANCELLED -> -1
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        stages.forEachIndexed { idx, (_, title) ->
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        stages.forEachIndexed { idx, (_, label) ->
             val reached = idx <= currentOrdinal
-            val circleColor by animateColorAsState(
-                targetValue = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                label = "stepColor"
+            val isCurrent = idx == currentOrdinal
+            val dotColor by animateColorAsState(
+                targetValue = when {
+                    isCurrent -> MaterialTheme.colorScheme.primary
+                    reached -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                },
+                label = "timelineDot"
             )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(circleColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (reached) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = title,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(dotColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (reached) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = label,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
+                if (isCurrent) {
+                    Text(
+                        text = "ACTIVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }

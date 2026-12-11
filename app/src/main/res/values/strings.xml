@@ -1,12 +1,12 @@
 <resources>
     <string name="app_name">BiteRoute</string>
-    <string name="sign_in_headline">Local kitchens, tracked live to your door</string>
-    <string name="sign_in_subtitle">Order fresh dishes from neighborhood restaurants and watch every turn on a live courier route.</string>
+    <string name="sign_in_headline">Local Indian kitchens, tracked live to your door</string>
+    <string name="sign_in_subtitle">Order fresh biryani, tandoor grills, momos &amp; flatbreads nearby and watch every turn live.</string>
     <string name="sign_in_google_cta">Sign in with Google</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_orders">Orders</string>
     <string name="nav_account">Account</string>
-    <string name="search_placeholder">Search tacos, ramen, brick-oven pizza…</string>
+    <string name="search_placeholder">Search biryani, butter chicken, momos, pizza…</string>
     <string name="active_order_banner">Live Order</string>
     <string name="view_bag">View Bag</string>
     <string name="place_order">Place Order</string>

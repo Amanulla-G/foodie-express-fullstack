@@ -4,35 +4,45 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,9 +53,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -189,169 +200,90 @@ private fun BiteRouteAuthenticatedApp(
         currentRoute == Routes.ORDERS ||
         currentRoute == Routes.ACCOUNT
 
+    fun navigateTopLevel(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            bottomBar = {
-                if (showTopLevelNav && !useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 4.dp
-                    ) {
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.EXPLORE,
-                            onClick = {
-                                navController.navigate(Routes.EXPLORE) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (currentRoute == Routes.EXPLORE) Icons.Rounded.Explore else Icons.Outlined.Explore,
-                                    contentDescription = stringResource(id = R.string.nav_explore)
-                                )
-                            },
-                            label = { Text(stringResource(id = R.string.nav_explore)) },
-                            modifier = Modifier.testTag("nav_explore")
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.ORDERS,
-                            onClick = {
-                                navController.navigate(Routes.ORDERS) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (activeOrders.isNotEmpty()) {
-                                            Badge { Text(activeOrders.size.toString()) }
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = if (currentRoute == Routes.ORDERS) Icons.Rounded.ReceiptLong else Icons.Outlined.ReceiptLong,
-                                        contentDescription = stringResource(id = R.string.nav_orders)
-                                    )
-                                }
-                            },
-                            label = { Text(stringResource(id = R.string.nav_orders)) },
-                            modifier = Modifier.testTag("nav_orders")
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.ACCOUNT,
-                            onClick = {
-                                navController.navigate(Routes.ACCOUNT) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (currentRoute == Routes.ACCOUNT) Icons.Rounded.Person else Icons.Outlined.Person,
-                                    contentDescription = stringResource(id = R.string.nav_account)
-                                )
-                            },
-                            label = { Text(stringResource(id = R.string.nav_account)) },
-                            modifier = Modifier.testTag("nav_account")
-                        )
-                    }
-                }
-            }
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
         ) { innerPadding ->
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (showTopLevelNav && useRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        NavigationRailItem(
-                            selected = currentRoute == Routes.EXPLORE,
-                            onClick = {
-                                navController.navigate(Routes.EXPLORE) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (currentRoute == Routes.EXPLORE) Icons.Rounded.Explore else Icons.Outlined.Explore,
-                                    contentDescription = stringResource(id = R.string.nav_explore)
-                                )
-                            },
-                            label = { Text(stringResource(id = R.string.nav_explore)) }
-                        )
-                        NavigationRailItem(
-                            selected = currentRoute == Routes.ORDERS,
-                            onClick = {
-                                navController.navigate(Routes.ORDERS) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (activeOrders.isNotEmpty()) {
-                                            Badge { Text(activeOrders.size.toString()) }
-                                        }
-                                    }
-                                ) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (showTopLevelNav && useRail) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            NavigationRailItem(
+                                selected = currentRoute == Routes.EXPLORE,
+                                onClick = { navigateTopLevel(Routes.EXPLORE) },
+                                icon = {
                                     Icon(
-                                        imageVector = if (currentRoute == Routes.ORDERS) Icons.Rounded.ReceiptLong else Icons.Outlined.ReceiptLong,
-                                        contentDescription = stringResource(id = R.string.nav_orders)
+                                        imageVector = if (currentRoute == Routes.EXPLORE) Icons.Rounded.RestaurantMenu else Icons.Outlined.RestaurantMenu,
+                                        contentDescription = "Kitchens"
                                     )
-                                }
-                            },
-                            label = { Text(stringResource(id = R.string.nav_orders)) }
-                        )
-                        NavigationRailItem(
-                            selected = currentRoute == Routes.ACCOUNT,
-                            onClick = {
-                                navController.navigate(Routes.ACCOUNT) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (currentRoute == Routes.ACCOUNT) Icons.Rounded.Person else Icons.Outlined.Person,
-                                    contentDescription = stringResource(id = R.string.nav_account)
-                                )
-                            },
-                            label = { Text(stringResource(id = R.string.nav_account)) }
-                        )
+                                },
+                                label = { Text("KITCHENS") }
+                            )
+                            NavigationRailItem(
+                                selected = currentRoute == Routes.ORDERS,
+                                onClick = { navigateTopLevel(Routes.ORDERS) },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (activeOrders.isNotEmpty()) {
+                                                Badge { Text(activeOrders.size.toString()) }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (currentRoute == Routes.ORDERS) Icons.Rounded.Radar else Icons.Outlined.Radar,
+                                            contentDescription = "Dispatch"
+                                        )
+                                    }
+                                },
+                                label = { Text("DISPATCH") }
+                            )
+                            NavigationRailItem(
+                                selected = currentRoute == Routes.ACCOUNT,
+                                onClick = { navigateTopLevel(Routes.ACCOUNT) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentRoute == Routes.ACCOUNT) Icons.Rounded.Person else Icons.Outlined.Person,
+                                        contentDescription = "Vault"
+                                    )
+                                },
+                                label = { Text("VAULT") }
+                            )
+                        }
                     }
-                }
 
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = Routes.EXPLORE,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        composable(Routes.EXPLORE) {
-                            Box(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = Routes.EXPLORE,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            composable(Routes.EXPLORE) {
                                 ExploreScreen(
                                     userName = userDisplayName,
                                     defaultAddress = defaultAddress,
                                     favoriteIds = favoriteIds,
                                     activeOrder = primaryActiveOrder,
+                                    cartState = cartState,
                                     searchQuery = searchQuery,
                                     selectedCuisine = selectedCuisine,
                                     favoritesOnly = favoritesOnly,
@@ -363,47 +295,37 @@ private fun BiteRouteAuthenticatedApp(
                                     onRestaurantClick = { restaurantId ->
                                         navController.navigate(Routes.restaurant(restaurantId))
                                     },
+                                    onQuickAddDish = { restaurant, dish ->
+                                        viewModel.addToCart(restaurant, dish, 1, "")
+                                    },
                                     onTrackActiveOrder = { orderId ->
                                         navController.navigate(Routes.tracking(orderId))
                                     }
                                 )
+                            }
 
-                                if (cartState.itemCount > 0) {
-                                    FloatingBagBar(
+                            composable(
+                                route = Routes.RESTAURANT,
+                                arguments = listOf(navArgument("restaurantId") { type = NavType.StringType })
+                            ) { entry ->
+                                val restaurantId = entry.arguments?.getString("restaurantId") ?: ""
+                                val restaurant = LocalRestaurantCatalog.findRestaurant(restaurantId)
+                                if (restaurant != null) {
+                                    RestaurantDetailScreen(
+                                        restaurant = restaurant,
+                                        isFavorite = restaurant.id in favoriteIds,
                                         cartState = cartState,
-                                        onOpenCart = { showCartSheet = true },
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .widthIn(max = 560.dp)
-                                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                                        onBack = { navController.popBackStack() },
+                                        onToggleFavorite = { viewModel.toggleFavoriteRestaurant(restaurant.id) },
+                                        onAddItem = { menuItem, delta, notes ->
+                                            viewModel.addToCart(restaurant, menuItem, delta, notes)
+                                        },
+                                        onOpenCart = { showCartSheet = true }
                                     )
                                 }
                             }
-                        }
 
-                        composable(
-                            route = Routes.RESTAURANT,
-                            arguments = listOf(navArgument("restaurantId") { type = NavType.StringType })
-                        ) { entry ->
-                            val restaurantId = entry.arguments?.getString("restaurantId") ?: ""
-                            val restaurant = LocalRestaurantCatalog.findRestaurant(restaurantId)
-                            if (restaurant != null) {
-                                RestaurantDetailScreen(
-                                    restaurant = restaurant,
-                                    isFavorite = restaurant.id in favoriteIds,
-                                    cartState = cartState,
-                                    onBack = { navController.popBackStack() },
-                                    onToggleFavorite = { viewModel.toggleFavoriteRestaurant(restaurant.id) },
-                                    onAddItem = { menuItem, delta, notes ->
-                                        viewModel.addToCart(restaurant, menuItem, delta, notes)
-                                    },
-                                    onOpenCart = { showCartSheet = true }
-                                )
-                            }
-                        }
-
-                        composable(Routes.ORDERS) {
-                            Box(modifier = Modifier.fillMaxSize()) {
+                            composable(Routes.ORDERS) {
                                 OrdersScreen(
                                     ordersState = ordersState,
                                     onOpenTracking = { orderId ->
@@ -414,60 +336,73 @@ private fun BiteRouteAuthenticatedApp(
                                             showCartSheet = true
                                         }
                                     },
-                                    onExploreClick = {
-                                        navController.navigate(Routes.EXPLORE) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
+                                    onExploreClick = { navigateTopLevel(Routes.EXPLORE) }
+                                )
+                            }
+
+                            composable(
+                                route = Routes.TRACKING,
+                                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
+                            ) { entry ->
+                                val orderId = entry.arguments?.getString("orderId") ?: ""
+                                val order = orders.firstOrNull { it.id == orderId }
+                                OrderTrackingScreen(
+                                    order = order,
+                                    onBack = { navController.popBackStack() },
+                                    onCancelOrder = viewModel::cancelOrder,
+                                    onMarkReceived = viewModel::markOrderDeliveredNow,
+                                    onReorder = { past ->
+                                        if (viewModel.reorderPastOrder(past)) {
+                                            showCartSheet = true
                                         }
                                     }
                                 )
-                                if (cartState.itemCount > 0) {
-                                    FloatingBagBar(
-                                        cartState = cartState,
-                                        onOpenCart = { showCartSheet = true },
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .widthIn(max = 560.dp)
-                                            .padding(horizontal = 20.dp, vertical = 12.dp)
-                                    )
-                                }
+                            }
+
+                            composable(Routes.ACCOUNT) {
+                                AccountScreen(
+                                    displayName = userDisplayName,
+                                    email = userEmail,
+                                    addressesState = addressesState,
+                                    favoriteIds = favoriteIds,
+                                    onAddAddressClick = { showAddAddressDialog = true },
+                                    onSetDefaultAddress = viewModel::setDefaultAddress,
+                                    onDeleteAddress = viewModel::deleteAddress,
+                                    onOpenRestaurant = { restaurantId ->
+                                        navController.navigate(Routes.restaurant(restaurantId))
+                                    },
+                                    onSignOutClick = {
+                                        signOut(credentialManager = credentialManager, scope = scope)
+                                    }
+                                )
                             }
                         }
+                    }
+                }
 
-                        composable(
-                            route = Routes.TRACKING,
-                            arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-                        ) { entry ->
-                            val orderId = entry.arguments?.getString("orderId") ?: ""
-                            val order = orders.firstOrNull { it.id == orderId }
-                            OrderTrackingScreen(
-                                order = order,
-                                onBack = { navController.popBackStack() },
-                                onCancelOrder = viewModel::cancelOrder,
-                                onMarkReceived = viewModel::markOrderDeliveredNow,
-                                onReorder = { past ->
-                                    if (viewModel.reorderPastOrder(past)) {
-                                        showCartSheet = true
-                                    }
-                                }
+                // Bottom Overlay: Floating Bag Bar + Floating Architectural Dock
+                if (showTopLevelNav) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = 520.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (cartState.itemCount > 0 && currentRoute != Routes.ACCOUNT) {
+                            FloatingBagBar(
+                                cartState = cartState,
+                                onOpenCart = { showCartSheet = true }
                             )
                         }
 
-                        composable(Routes.ACCOUNT) {
-                            AccountScreen(
-                                displayName = userDisplayName,
-                                email = userEmail,
-                                addressesState = addressesState,
-                                favoriteIds = favoriteIds,
-                                onAddAddressClick = { showAddAddressDialog = true },
-                                onSetDefaultAddress = viewModel::setDefaultAddress,
-                                onDeleteAddress = viewModel::deleteAddress,
-                                onOpenRestaurant = { restaurantId ->
-                                    navController.navigate(Routes.restaurant(restaurantId))
-                                },
-                                onSignOutClick = {
-                                    signOut(credentialManager = credentialManager, scope = scope)
-                                }
+                        if (!useRail) {
+                            FloatingAtelierDock(
+                                currentRoute = currentRoute,
+                                activeOrderCount = activeOrders.size,
+                                onSelectRoute = ::navigateTopLevel
                             )
                         }
                     }
@@ -514,5 +449,112 @@ private fun BiteRouteAuthenticatedApp(
             onDismiss = { showAddAddressDialog = false },
             onSave = viewModel::saveAddress
         )
+    }
+}
+
+@Composable
+private fun FloatingAtelierDock(
+    currentRoute: String?,
+    activeOrderCount: Int,
+    onSelectRoute: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DockTabItem(
+                label = "KITCHENS",
+                icon = if (currentRoute == Routes.EXPLORE) Icons.Rounded.RestaurantMenu else Icons.Outlined.RestaurantMenu,
+                selected = currentRoute == Routes.EXPLORE,
+                badgeCount = 0,
+                onClick = { onSelectRoute(Routes.EXPLORE) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("nav_explore")
+            )
+            DockTabItem(
+                label = "DISPATCH",
+                icon = if (currentRoute == Routes.ORDERS) Icons.Rounded.Radar else Icons.Outlined.Radar,
+                selected = currentRoute == Routes.ORDERS,
+                badgeCount = activeOrderCount,
+                onClick = { onSelectRoute(Routes.ORDERS) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("nav_orders")
+            )
+            DockTabItem(
+                label = "VAULT",
+                icon = if (currentRoute == Routes.ACCOUNT) Icons.Rounded.Person else Icons.Outlined.Person,
+                selected = currentRoute == Routes.ACCOUNT,
+                badgeCount = 0,
+                onClick = { onSelectRoute(Routes.ACCOUNT) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("nav_account")
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockTabItem(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                if (badgeCount > 0 && !selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary)
+                            .align(Alignment.TopEnd)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor,
+                maxLines = 1
+            )
+        }
     }
 }

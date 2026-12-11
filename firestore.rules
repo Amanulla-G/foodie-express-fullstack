@@ -75,10 +75,10 @@ service cloud.firestore {
              data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 300 &&
              data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50 &&
              data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && data.items[0] is map &&
-             data.subtotalCents is int && data.subtotalCents >= 0 && data.subtotalCents <= 1000000 &&
-             data.deliveryFeeCents is int && data.deliveryFeeCents >= 0 && data.deliveryFeeCents <= 100000 &&
-             data.tipCents is int && data.tipCents >= 0 && data.tipCents <= 100000 &&
-             data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 1200000 &&
+             data.subtotalCents is int && data.subtotalCents >= 0 && data.subtotalCents <= 5000000 &&
+             data.deliveryFeeCents is int && data.deliveryFeeCents >= 0 && data.deliveryFeeCents <= 500000 &&
+             data.tipCents is int && data.tipCents >= 0 && data.tipCents <= 500000 &&
+             data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 6000000 &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }

@@ -1,76 +1,53 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val BiteRouteLightColorScheme = lightColorScheme(
-    primary = CoralPrimary,
-    onPrimary = Color.White,
-    primaryContainer = CoralContainer,
-    onPrimaryContainer = OnCoralContainer,
-    secondary = SaffronSecondary,
+private val AtelierColorScheme = darkColorScheme(
+    primary = BurnishedSaffron,
+    onPrimary = DeepObsidianText,
+    primaryContainer = SaffronWash,
+    onPrimaryContainer = SaffronWashText,
+    secondary = TandoorRust,
     onSecondary = Color.White,
-    secondaryContainer = SaffronContainer,
-    onSecondaryContainer = OnSaffronContainer,
-    tertiary = HerbGreen,
-    onTertiary = Color.White,
-    tertiaryContainer = HerbGreenContainer,
-    onTertiaryContainer = OnHerbGreenContainer,
-    background = WarmCanvas,
-    onBackground = EspressoInk,
-    surface = WarmSurface,
-    onSurface = EspressoInk,
-    surfaceVariant = WarmSurfaceVariant,
-    onSurfaceVariant = MutedCocoa,
-    outline = WarmOutline,
-    outlineVariant = WarmSurfaceVariant
-)
-
-private val BiteRouteDarkColorScheme = darkColorScheme(
-    primary = CoralPrimaryDark,
-    onPrimary = Color(0xFF3E0A00),
-    primaryContainer = DarkCoralContainer,
-    onPrimaryContainer = CoralContainer,
-    secondary = SaffronSecondary,
-    onSecondary = Color(0xFF281500),
-    secondaryContainer = Color(0xFF4A2C00),
-    onSecondaryContainer = SaffronContainer,
-    tertiary = Color(0xFF63D094),
-    onTertiary = Color(0xFF00381C),
-    tertiaryContainer = DarkHerbContainer,
-    onTertiaryContainer = HerbGreenContainer,
-    background = DarkCanvas,
-    onBackground = WarmIvory,
-    surface = DarkSurface,
-    onSurface = WarmIvory,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = MutedSand,
-    outline = DarkOutline,
-    outlineVariant = DarkSurfaceVariant
+    secondaryContainer = RustWash,
+    onSecondaryContainer = RustWashText,
+    tertiary = CardamomEmerald,
+    onTertiary = Color(0xFF042617),
+    tertiaryContainer = EmeraldWash,
+    onTertiaryContainer = EmeraldWashText,
+    background = ObsidianCanvas,
+    onBackground = BoneIvory,
+    surface = SmokedBasalt,
+    onSurface = BoneIvory,
+    surfaceVariant = ElevatedBasalt,
+    onSurfaceVariant = StoneAsh,
+    outline = HairlineBronze,
+    outlineVariant = HairlineBronze,
+    error = CrimsonAlert,
+    onError = Color(0xFF2B0000),
+    errorContainer = CrimsonWash,
+    onErrorContainer = CrimsonWashText
 )
 
 val BiteRouteShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(26.dp)
 )
 
 @Composable
 fun BiteRouteTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) BiteRouteDarkColorScheme else BiteRouteLightColorScheme
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = AtelierColorScheme,
         typography = BiteRouteTypography,
         shapes = BiteRouteShapes,
         content = content

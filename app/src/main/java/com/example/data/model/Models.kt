@@ -58,7 +58,7 @@ data class Restaurant(
     val etaMinMinutes: Int,
     val etaMaxMinutes: Int,
     val deliveryFeeCents: Long,
-    val distanceMiles: Double,
+    val distanceKm: Double,
     @DrawableRes val imageRes: Int,
     val courierName: String,
     val courierVehicle: String,
@@ -93,8 +93,8 @@ data class DeliveryAddress(
     val label: String = "Home",
     val streetAddress: String = "",
     val deliveryNote: String = "",
-    val lat: Double = 37.7612,
-    val lng: Double = -122.4218,
+    val lat: Double = 12.9718,
+    val lng: Double = 77.6412,
     val defaultAddress: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -118,17 +118,17 @@ data class FoodOrder(
     val restaurantId: String = "",
     val restaurantName: String = "",
     val restaurantAddress: String = "",
-    val restaurantLat: Double = 37.7764,
-    val restaurantLng: Double = -122.4234,
+    val restaurantLat: Double = 12.9784,
+    val restaurantLng: Double = 77.6408,
     val deliveryAddress: String = "",
     val deliveryNote: String = "",
-    val customerLat: Double = 37.7612,
-    val customerLng: Double = -122.4218,
+    val customerLat: Double = 12.9718,
+    val customerLng: Double = 77.6412,
     val courierName: String = "",
     val courierVehicle: String = "",
     val courierRating: Double = 4.9,
-    val courierLat: Double = 37.7764,
-    val courierLng: Double = -122.4234,
+    val courierLat: Double = 12.9784,
+    val courierLng: Double = 77.6408,
     val status: String = OrderStatus.PLACED.raw,
     val progressPercent: Long = 8L,
     val etaMinutes: Long = 22L,
@@ -145,9 +145,13 @@ data class FoodOrder(
     val orderStatus: OrderStatus get() = OrderStatus.fromRaw(status)
 }
 
-fun formatPrice(cents: Long): String {
-    if (cents <= 0L) return "$0.00"
-    val dollars = cents / 100
-    val remainder = cents % 100
-    return "$${dollars}.${remainder.toString().padStart(2, '0')}"
+fun formatPrice(paise: Long): String {
+    if (paise <= 0L) return "₹0"
+    val rupees = paise / 100
+    val remainder = paise % 100
+    return if (remainder == 0L) {
+        "₹$rupees"
+    } else {
+        "₹$rupees.${remainder.toString().padStart(2, '0')}"
+    }
 }

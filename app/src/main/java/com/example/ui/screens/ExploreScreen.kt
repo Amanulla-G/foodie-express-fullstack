@@ -1,12 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,21 +20,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallMade
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +44,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,9 +64,16 @@ import com.example.R
 import com.example.data.catalog.LocalRestaurantCatalog
 import com.example.data.model.DeliveryAddress
 import com.example.data.model.FoodOrder
+import com.example.data.model.MenuItem
 import com.example.data.model.Restaurant
 import com.example.data.model.formatPrice
 import com.example.ui.components.ActiveOrderMiniBanner
+import com.example.ui.viewmodel.CartUiState
+
+private data class BentoDishPick(
+    val restaurant: Restaurant,
+    val menuItem: MenuItem
+)
 
 @Composable
 fun ExploreScreen(
@@ -71,6 +81,7 @@ fun ExploreScreen(
     defaultAddress: DeliveryAddress?,
     favoriteIds: List<String>,
     activeOrder: FoodOrder?,
+    cartState: CartUiState,
     searchQuery: String,
     selectedCuisine: String,
     favoritesOnly: Boolean,
@@ -80,9 +91,12 @@ fun ExploreScreen(
     onOpenAddressPicker: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onRestaurantClick: (String) -> Unit,
+    onQuickAddDish: (Restaurant, MenuItem) -> Unit,
     onTrackActiveOrder: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var searchExpanded by remember { mutableStateOf(false) }
+
     val filteredRestaurants = remember(searchQuery, selectedCuisine, favoritesOnly, favoriteIds) {
         LocalRestaurantCatalog.restaurants.filter { restaurant ->
             val matchesCuisine = selectedCuisine == "All" ||
@@ -98,83 +112,134 @@ fun ExploreScreen(
         }
     }
 
-    val firstName = userName.trim().substringBefore(" ").ifBlank { "there" }
+    val bentoPicks = remember(filteredRestaurants, searchQuery) {
+        val q = searchQuery.trim()
+        filteredRestaurants.flatMap { rest ->
+            val picks = if (q.isNotEmpty()) {
+                rest.menuItems.filter { it.name.contains(q, ignoreCase = true) || rest.name.contains(q, ignoreCase = true) }
+            } else {
+                rest.menuItems.filter { it.isChefPick }
+            }
+            picks.take(2).map { BentoDishPick(rest, it) }
+        }
+    }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isWide = maxWidth >= 700.dp
+    val firstName = userName.trim().substringBefore(" ").ifBlank { "Guest" }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 148.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // 1. Editorial Masthead + Address & Compact Action Icons
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Top Address Selector Pill + Greeting
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        onClick = onOpenAddressPicker,
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .minimumInteractiveComponentSize()
+                            .testTag("address_picker_pill")
                     ) {
-                        Surface(
-                            onClick = onOpenAddressPicker,
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .minimumInteractiveComponentSize()
-                                .testTag("address_picker_pill")
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.tertiary)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = "Delivery address",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = defaultAddress?.let { "${it.label.uppercase()} • ${it.streetAddress}" }
+                                    ?: "SELECT DROP POINT",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.ExpandMore,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (favoritesOnly) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (favoritesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                            )
+                        ) {
+                            IconButton(
+                                onClick = onToggleFavoritesOnly,
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = "Delivery address",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                                    contentDescription = "Filter saved kitchens",
+                                    tint = if (favoritesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = defaultAddress?.let { "${it.label} • ${it.streetAddress}" }
-                                        ?: "Choose delivery address",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (searchExpanded || searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (searchExpanded && searchQuery.isNotEmpty()) {
+                                        onSearchQueryChange("")
+                                    }
+                                    searchExpanded = !searchExpanded
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.ExpandMore,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
+                                    imageVector = if (searchExpanded) Icons.Rounded.Close else Icons.Rounded.Search,
+                                    contentDescription = "Toggle search",
+                                    tint = if (searchExpanded || searchQuery.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                     }
+                }
 
-                    Column {
-                        Text(
-                            text = "Hungry, $firstName?",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Fresh neighborhood kitchens delivering now",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    // Search Bar
+                // Expandable Sleek Search Strip
+                AnimatedVisibility(visible = searchExpanded || searchQuery.isNotEmpty()) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
@@ -186,166 +251,184 @@ fun ExploreScreen(
                             )
                         },
                         leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { onSearchQueryChange("") },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
+                                IconButton(onClick = { onSearchQueryChange("") }) {
                                     Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
                                 }
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surface,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("search_input")
                     )
                 }
-            }
 
-            // Active Order Live Tracking Banner
-            if (activeOrder != null) {
-                item {
-                    Box(modifier = Modifier.padding(horizontal = 20.dp)) {
-                        ActiveOrderMiniBanner(
-                            order = activeOrder,
-                            onClick = { onTrackActiveOrder(activeOrder.id) }
+                // Editorial Greeting Masthead
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "TONIGHT'S DISPATCH • ${firstName.uppercase()}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Curated Indian Kitchens",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+
+        // 2. Live Dispatch Telemetry Strip (when an order is active)
+        if (activeOrder != null) {
+            item {
+                Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    ActiveOrderMiniBanner(
+                        order = activeOrder,
+                        onClick = { onTrackActiveOrder(activeOrder.id) }
+                    )
+                }
+            }
+        }
+
+        // 3. Underlined Editorial Cuisine Tabs (Not pill chips!)
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp)
+            ) {
+                items(LocalRestaurantCatalog.cuisineCategories) { cuisine ->
+                    val selected = selectedCuisine == cuisine
+                    Column(
+                        modifier = Modifier
+                            .clickable { onSelectCuisine(cuisine) }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        Text(
+                            text = cuisine.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(if (selected) 28.dp else 0.dp)
+                                .height(2.5.dp)
+                                .background(MaterialTheme.colorScheme.primary)
                         )
                     }
                 }
             }
+        }
 
-            // Cuisine & Favorites Chips
+        // 4. Numbered Horizontal Architectural Kitchen Story Deck
+        if (filteredRestaurants.isEmpty()) {
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "NO KITCHENS MATCH",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Clear your filter or search query to view tonight's open kitchens.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        } else {
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    item {
-                        FilterChip(
-                            selected = favoritesOnly,
-                            onClick = onToggleFavoritesOnly,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            label = { Text("Saved") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
-                    }
-                    items(LocalRestaurantCatalog.cuisineCategories) { cuisine ->
-                        FilterChip(
-                            selected = selectedCuisine == cuisine,
-                            onClick = { onSelectCuisine(cuisine) },
-                            label = { Text(cuisine) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                            )
+                    itemsIndexed(filteredRestaurants, key = { _, r -> r.id }) { index, restaurant ->
+                        EditorialKitchenDeckCard(
+                            indexNumber = "0${index + 1}",
+                            restaurant = restaurant,
+                            isFavorite = restaurant.id in favoriteIds,
+                            onToggleFavorite = { onToggleFavorite(restaurant.id) },
+                            onClick = { onRestaurantClick(restaurant.id) }
                         )
                     }
                 }
             }
 
-            // Editorial Spotlight Banner (when no search filter)
-            item {
-                AnimatedVisibility(visible = searchQuery.isBlank() && selectedCuisine == "All" && !favoritesOnly) {
-                    SpotlightBannerCard(
-                        onClick = { onRestaurantClick("nonnas_brick_oven") },
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (favoritesOnly) "Saved Kitchens" else "Local Favorites",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "${filteredRestaurants.size} open",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (filteredRestaurants.isEmpty()) {
+            // 5. Chef's Table Quick-Add Bento Mosaic
+            if (bentoPicks.isNotEmpty()) {
                 item {
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(36.dp)
+                            Text(
+                                text = "CHEF'S TABLE • 1-TAP ADD",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "No matching kitchens",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "Try clearing your search or switching cuisine filters.",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "${bentoPicks.size} DISHES",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
-            } else if (isWide) {
-                val rows = filteredRestaurants.chunked(2)
+
+                val rows = bentoPicks.chunked(2)
                 items(rows) { pair ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        pair.forEach { restaurant ->
-                            RestaurantCard(
-                                restaurant = restaurant,
-                                isFavorite = restaurant.id in favoriteIds,
-                                onToggleFavorite = { onToggleFavorite(restaurant.id) },
-                                onClick = { onRestaurantClick(restaurant.id) },
+                        pair.forEach { pick ->
+                            val qtyInBag = if (cartState.restaurant?.id == pick.restaurant.id) {
+                                cartState.items.filter { it.menuItem.id == pick.menuItem.id }.sumOf { it.quantity }
+                            } else 0
+
+                            BentoDishTile(
+                                restaurant = pick.restaurant,
+                                menuItem = pick.menuItem,
+                                qtyInBag = qtyInBag,
+                                onOpenRestaurant = { onRestaurantClick(pick.restaurant.id) },
+                                onQuickAdd = { onQuickAddDish(pick.restaurant, pick.menuItem) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -354,100 +437,30 @@ fun ExploreScreen(
                         }
                     }
                 }
-            } else {
-                items(filteredRestaurants, key = { it.id }) { restaurant ->
-                    RestaurantCard(
-                        restaurant = restaurant,
-                        isFavorite = restaurant.id in favoriteIds,
-                        onToggleFavorite = { onToggleFavorite(restaurant.id) },
-                        onClick = { onRestaurantClick(restaurant.id) },
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                }
             }
         }
     }
 }
 
 @Composable
-private fun SpotlightBannerCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = 2.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(148.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(id = R.drawable.img_hero_feast),
-                contentDescription = "Neighborhood culinary spotlight",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xCC1E1511),
-                                Color(0x881E1511),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.secondary
-                ) {
-                    Text(
-                        text = "CHEF SPOTLIGHT",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                Text(
-                    text = "Wood-Fired Sourdough\nDelivered Hot",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
-                )
-                Text(
-                    text = "Live route updates from kitchen to porch",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.88f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun RestaurantCard(
+private fun EditorialKitchenDeckCard(
+    indexNumber: String,
     restaurant: Restaurant,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-            .fillMaxWidth()
+    Surface(
+        shape = RoundedCornerShape(
+            topStart = 24.dp,
+            topEnd = 8.dp,
+            bottomStart = 8.dp,
+            bottomEnd = 24.dp
+        ),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier
+            .width(276.dp)
             .clickable(onClick = onClick)
             .testTag("restaurant_card_${restaurant.id}")
     ) {
@@ -455,7 +468,7 @@ fun RestaurantCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .height(190.dp)
             ) {
                 Image(
                     painter = painterResource(id = restaurant.imageRes),
@@ -468,45 +481,37 @@ fun RestaurantCard(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Black.copy(alpha = 0.25f), Color.Transparent, Color.Black.copy(alpha = 0.35f))
+                                colors = listOf(
+                                    Color(0x99100E0C),
+                                    Color.Transparent,
+                                    Color(0xD91A1714)
+                                )
                             )
                         )
                 )
 
-                // Top left ETA pill
+                // Top-left index stamp
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
+                    shape = RoundedCornerShape(bottomEnd = 12.dp),
+                    color = MaterialTheme.colorScheme.primary
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${restaurant.etaMinMinutes}-${restaurant.etaMaxMinutes} min",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    Text(
+                        text = indexNumber,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
                 }
 
-                // Favorite button
+                // Top-right favorite action
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(8.dp)
+                        .padding(10.dp)
                 ) {
                     IconButton(
                         onClick = onToggleFavorite,
@@ -516,32 +521,46 @@ fun RestaurantCard(
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (isFavorite) "Remove from favorites" else "Save restaurant",
-                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            contentDescription = "Toggle favorite",
+                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
 
-                // Bottom-left neighborhood pill
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color.Black.copy(alpha = 0.65f),
+                // Bottom overlay rating & distance
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(12.dp)
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${restaurant.neighborhood} • ${restaurant.distanceMiles} mi",
+                        text = "${restaurant.neighborhood.uppercase()} • ${restaurant.distanceKm} KM",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        color = MaterialTheme.colorScheme.onBackground
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "${restaurant.rating}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                 }
             }
 
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -556,59 +575,119 @@ fun RestaurantCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = "${restaurant.rating}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.CallMade,
+                        contentDescription = "Open menu",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
 
                 Text(
                     text = restaurant.tagline,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = restaurant.cuisine,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "${restaurant.etaMinMinutes}-${restaurant.etaMaxMinutes} MIN",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                     Text(
-                        text = if (restaurant.deliveryFeeCents == 0L) {
-                            "Free delivery"
-                        } else {
-                            "${formatPrice(restaurant.deliveryFeeCents)} delivery"
-                        },
+                        text = if (restaurant.deliveryFeeCents == 0L) "FREE DISPATCH" else "${formatPrice(restaurant.deliveryFeeCents)} FEE",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoDishTile(
+    restaurant: Restaurant,
+    menuItem: MenuItem,
+    qtyInBag: Int,
+    onOpenRestaurant: () -> Unit,
+    onQuickAdd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier.clickable(onClick = onOpenRestaurant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = restaurant.name.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = menuItem.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.height(38.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formatPrice(menuItem.priceCents),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Surface(
+                    onClick = onQuickAdd,
+                    shape = CircleShape,
+                    color = if (qtyInBag > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (qtyInBag > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                    ),
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Box(
+                        modifier = Modifier.size(36.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (qtyInBag > 0) {
+                            Text(
+                                text = qtyInBag.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onTertiary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Add ${menuItem.name}",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
