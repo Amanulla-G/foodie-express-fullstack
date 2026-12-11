@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.favoriteRestaurantIds is list && data.favoriteRestaurantIds.size() <= 20 &&
+             (data.favoriteRestaurantIds.size() == 0 || data.favoriteRestaurantIds[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDeliveryAddress(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 30 &&
+             data.streetAddress is string && data.streetAddress.size() >= 3 && data.streetAddress.size() <= 120 &&
+             data.deliveryNote is string && data.deliveryNote.size() <= 120 &&
+             data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+             data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+             data.defaultAddress is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFoodOrder(data, userId) {
+      return data.userId == userId &&
+             data.restaurantId is string && data.restaurantId.size() >= 1 && data.restaurantId.size() <= 64 &&
+             data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 80 &&
+             data.restaurantAddress is string && data.restaurantAddress.size() >= 1 && data.restaurantAddress.size() <= 120 &&
+             data.restaurantLat is number && data.restaurantLat >= -90 && data.restaurantLat <= 90 &&
+             data.restaurantLng is number && data.restaurantLng >= -180 && data.restaurantLng <= 180 &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 140 &&
+             data.deliveryNote is string && data.deliveryNote.size() <= 140 &&
+             data.customerLat is number && data.customerLat >= -90 && data.customerLat <= 90 &&
+             data.customerLng is number && data.customerLng >= -180 && data.customerLng <= 180 &&
+             data.courierName is string && data.courierName.size() >= 1 && data.courierName.size() <= 60 &&
+             data.courierVehicle is string && data.courierVehicle.size() >= 1 && data.courierVehicle.size() <= 60 &&
+             data.courierRating is number && data.courierRating >= 1.0 && data.courierRating <= 5.0 &&
+             data.courierLat is number && data.courierLat >= -90 && data.courierLat <= 90 &&
+             data.courierLng is number && data.courierLng >= -180 && data.courierLng <= 180 &&
+             data.status in ['placed', 'preparing', 'picked_up', 'en_route', 'arriving', 'delivered', 'cancelled'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 180 &&
+             data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 300 &&
+             data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && data.items[0] is map &&
+             data.subtotalCents is int && data.subtotalCents >= 0 && data.subtotalCents <= 1000000 &&
+             data.deliveryFeeCents is int && data.deliveryFeeCents >= 0 && data.deliveryFeeCents <= 100000 &&
+             data.tipCents is int && data.tipCents >= 0 && data.tipCents <= 100000 &&
+             data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 1200000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'favoriteRestaurantIds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'favoriteRestaurantIds', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'favoriteRestaurantIds', 'createdAt', 'updatedAt']) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'favoriteRestaurantIds', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /addresses/{addressId} {
+        allow get: if isValidId(userId) && isValidId(addressId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(addressId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'streetAddress', 'deliveryNote', 'lat', 'lng', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'streetAddress', 'deliveryNote', 'lat', 'lng', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+                         isValidDeliveryAddress(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(addressId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'streetAddress', 'deliveryNote', 'lat', 'lng', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidDeliveryAddress(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'streetAddress', 'deliveryNote', 'lat', 'lng', 'defaultAddress', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(addressId) && isOwner(userId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(orderId) &&
+                         isOwner(userId) &&
+                         incoming().status == 'placed' &&
+                         incoming().keys().hasAll([
+                           'userId', 'restaurantId', 'restaurantName', 'restaurantAddress',
+                           'restaurantLat', 'restaurantLng', 'deliveryAddress', 'deliveryNote',
+                           'customerLat', 'customerLng', 'courierName', 'courierVehicle',
+                           'courierRating', 'courierLat', 'courierLng', 'status',
+                           'progressPercent', 'etaMinutes', 'itemsSummary', 'itemCount', 'items',
+                           'subtotalCents', 'deliveryFeeCents', 'tipCents', 'totalCents',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'restaurantId', 'restaurantName', 'restaurantAddress',
+                           'restaurantLat', 'restaurantLng', 'deliveryAddress', 'deliveryNote',
+                           'customerLat', 'customerLng', 'courierName', 'courierVehicle',
+                           'courierRating', 'courierLat', 'courierLng', 'status',
+                           'progressPercent', 'etaMinutes', 'itemsSummary', 'itemCount', 'items',
+                           'subtotalCents', 'deliveryFeeCents', 'tipCents', 'totalCents',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFoodOrder(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(orderId) &&
+                         isOwner(userId) &&
+                         existing().status != 'delivered' &&
+                         existing().status != 'cancelled' &&
+                         incoming().keys().hasOnly([
+                           'userId', 'restaurantId', 'restaurantName', 'restaurantAddress',
+                           'restaurantLat', 'restaurantLng', 'deliveryAddress', 'deliveryNote',
+                           'customerLat', 'customerLng', 'courierName', 'courierVehicle',
+                           'courierRating', 'courierLat', 'courierLng', 'status',
+                           'progressPercent', 'etaMinutes', 'itemsSummary', 'itemCount', 'items',
+                           'subtotalCents', 'deliveryFeeCents', 'tipCents', 'totalCents',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().userId == existing().userId &&
+                         incoming().restaurantId == existing().restaurantId &&
+                         incoming().totalCents == existing().totalCents &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidFoodOrder(incoming(), userId) &&
+                         (
+                           (
+                             incoming().status in ['placed', 'preparing', 'picked_up', 'en_route', 'arriving', 'delivered'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'progressPercent', 'etaMinutes', 'courierLat', 'courierLng', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             existing().status in ['placed', 'preparing'] &&
+                             incoming().status == 'cancelled' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'etaMinutes', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+    }
+  }
+}

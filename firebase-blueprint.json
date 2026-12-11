@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile and favorite local restaurants.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Customer display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer email address."
+        },
+        "favoriteRestaurantIds": {
+          "type": "array",
+          "description": "Bounded list of favorited local restaurant IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "favoriteRestaurantIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeliveryAddress": {
+      "title": "DeliveryAddress",
+      "description": "Saved customer delivery address with neighborhood coordinates.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short label such as Home or Work."
+        },
+        "streetAddress": {
+          "type": "string",
+          "description": "Street address for delivery."
+        },
+        "deliveryNote": {
+          "type": "string",
+          "description": "Drop-off instructions for the courier."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate for delivery routing."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate for delivery routing."
+        },
+        "defaultAddress": {
+          "type": "boolean",
+          "description": "Whether this is the default selected delivery address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "streetAddress",
+        "deliveryNote",
+        "lat",
+        "lng",
+        "defaultAddress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FoodOrder": {
+      "title": "FoodOrder",
+      "description": "Food delivery order with real-time courier location, progress, and ETA.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "restaurantId": {
+          "type": "string",
+          "description": "Local restaurant identifier."
+        },
+        "restaurantName": {
+          "type": "string",
+          "description": "Display name of the restaurant."
+        },
+        "restaurantAddress": {
+          "type": "string",
+          "description": "Pickup street address of the restaurant."
+        },
+        "restaurantLat": {
+          "type": "number",
+          "description": "Restaurant latitude."
+        },
+        "restaurantLng": {
+          "type": "number",
+          "description": "Restaurant longitude."
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Customer drop-off street address."
+        },
+        "deliveryNote": {
+          "type": "string",
+          "description": "Courier drop-off instructions."
+        },
+        "customerLat": {
+          "type": "number",
+          "description": "Customer latitude."
+        },
+        "customerLng": {
+          "type": "number",
+          "description": "Customer longitude."
+        },
+        "courierName": {
+          "type": "string",
+          "description": "Assigned courier name."
+        },
+        "courierVehicle": {
+          "type": "string",
+          "description": "Assigned courier vehicle description."
+        },
+        "courierRating": {
+          "type": "number",
+          "description": "Courier rating out of 5.0."
+        },
+        "courierLat": {
+          "type": "number",
+          "description": "Live courier latitude."
+        },
+        "courierLng": {
+          "type": "number",
+          "description": "Live courier longitude."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "placed",
+            "preparing",
+            "picked_up",
+            "en_route",
+            "arriving",
+            "delivered",
+            "cancelled"
+          ],
+          "description": "Current order lifecycle state."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Delivery completion percentage from 0 to 100."
+        },
+        "etaMinutes": {
+          "type": "integer",
+          "description": "Estimated minutes remaining until delivery."
+        },
+        "itemsSummary": {
+          "type": "string",
+          "description": "Human-readable summary of ordered dishes."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total quantity of dishes in the order."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered line items for reorder fidelity."
+        },
+        "subtotalCents": {
+          "type": "integer",
+          "description": "Item subtotal in cents."
+        },
+        "deliveryFeeCents": {
+          "type": "integer",
+          "description": "Delivery fee in cents."
+        },
+        "tipCents": {
+          "type": "integer",
+          "description": "Courier tip in cents."
+        },
+        "totalCents": {
+          "type": "integer",
+          "description": "Order total in cents."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when order was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "restaurantId",
+        "restaurantName",
+        "restaurantAddress",
+        "restaurantLat",
+        "restaurantLng",
+        "deliveryAddress",
+        "deliveryNote",
+        "customerLat",
+        "customerLng",
+        "courierName",
+        "courierVehicle",
+        "courierRating",
+        "courierLat",
+        "courierLng",
+        "status",
+        "progressPercent",
+        "etaMinutes",
+        "itemsSummary",
+        "itemCount",
+        "items",
+        "subtotalCents",
+        "deliveryFeeCents",
+        "tipCents",
+        "totalCents",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user profile and favorite restaurants."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": {
+        "$ref": "#/entities/DeliveryAddress"
+      },
+      "description": "Customer saved delivery addresses."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/FoodOrder"
+      },
+      "description": "Customer food orders with real-time delivery tracking."
+    }
+  }
+}
